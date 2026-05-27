@@ -4,6 +4,7 @@ import com.udacity.jdnd.course3.critter.entity.Pet;
 import com.udacity.jdnd.course3.critter.service.PetService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -17,60 +18,78 @@ public class PetController {
     }
 
     @PostMapping
-    public PetDTO savePet(@RequestBody PetDTO petDTO) {
+    public PetDTO savePet(@RequestBody PetDTO requestPet) {
 
-        Pet pet = new Pet();
-        pet.setName(petDTO.getName());
-        pet.setType(petDTO.getType());
-        pet.setBirthDate(petDTO.getBirthDate());
-        pet.setNotes(petDTO.getNotes());
+        Pet petToSave = buildPetEntity(requestPet);
 
-        Pet savedPet =
-                petService.savePet(pet, petDTO.getOwnerId());
+        Pet storedPet =
+                petService.savePet(petToSave, requestPet.getOwnerId());
 
-        return convertPetToDTO(savedPet);
+        return buildPetDTO(storedPet);
     }
 
     @GetMapping("/{petId}")
     public PetDTO getPet(@PathVariable long petId) {
 
-        Pet pet = petService.getPet(petId);
+        Pet foundPet = petService.getPet(petId);
 
-        return convertPetToDTO(pet);
+        return buildPetDTO(foundPet);
     }
 
     @GetMapping
     public List<PetDTO> getPets() {
 
-        return petService.getAllPets()
-                .stream()
-                .map(this::convertPetToDTO)
-                .toList();
+        List<Pet> allPets = petService.getAllPets();
+        List<PetDTO> petResponses = new ArrayList<>();
+
+        for (Pet pet : allPets) {
+            petResponses.add(buildPetDTO(pet));
+        }
+
+        return petResponses;
     }
 
     @GetMapping("/owner/{ownerId}")
     public List<PetDTO> getPetsByOwner(@PathVariable long ownerId) {
 
-        return petService.getPetsByOwner(ownerId)
-                .stream()
-                .map(this::convertPetToDTO)
-                .toList();
-    }
+        List<Pet> ownerPets =
+                petService.getPetsByOwner(ownerId);
 
-    private PetDTO convertPetToDTO(Pet pet) {
+        List<PetDTO> petDTOList = new ArrayList<>();
 
-        PetDTO petDTO = new PetDTO();
-
-        petDTO.setId(pet.getId());
-        petDTO.setName(pet.getName());
-        petDTO.setType(pet.getType());
-        petDTO.setBirthDate(pet.getBirthDate());
-        petDTO.setNotes(pet.getNotes());
-
-        if (pet.getOwner() != null) {
-            petDTO.setOwnerId(pet.getOwner().getId());
+        for (Pet pet : ownerPets) {
+            petDTOList.add(buildPetDTO(pet));
         }
 
-        return petDTO;
+        return petDTOList;
+    }
+
+    private Pet buildPetEntity(PetDTO petDTO) {
+
+        Pet pet = new Pet();
+
+        pet.setName(petDTO.getName());
+        pet.setType(petDTO.getType());
+        pet.setBirthDate(petDTO.getBirthDate());
+        pet.setNotes(petDTO.getNotes());
+
+        return pet;
+    }
+
+    private PetDTO buildPetDTO(Pet pet) {
+
+        PetDTO dto = new PetDTO();
+
+        dto.setId(pet.getId());
+        dto.setName(pet.getName());
+        dto.setType(pet.getType());
+        dto.setBirthDate(pet.getBirthDate());
+        dto.setNotes(pet.getNotes());
+
+        if (pet.getOwner() != null) {
+            dto.setOwnerId(pet.getOwner().getId());
+        }
+
+        return dto;
     }
 }

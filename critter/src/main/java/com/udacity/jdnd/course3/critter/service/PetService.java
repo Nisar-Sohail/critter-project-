@@ -7,6 +7,7 @@ import com.udacity.jdnd.course3.critter.repository.PetRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -21,36 +22,61 @@ public class PetService {
         this.petRepository = petRepository;
         this.customerRepository = customerRepository;
     }
+
     public Pet savePet(Pet pet, Long ownerId) {
 
-        Customer owner = customerRepository
-                .findById(ownerId)
-                .orElseThrow();
+        Customer petOwner = findCustomer(ownerId);
 
-        pet.setOwner(owner);
+        attachOwnerToPet(pet, petOwner);
 
-        Pet savedPet = petRepository.save(pet);
+        Pet storedPet = petRepository.save(pet);
 
-        if (owner.getPets() == null) {
-            owner.setPets(new java.util.ArrayList<>());
-        }
+        updateCustomerPets(petOwner, storedPet);
 
-        owner.getPets().add(savedPet);
-
-        customerRepository.save(owner);
-
-        return savedPet;
+        return storedPet;
     }
 
     public Pet getPet(Long petId) {
-        return petRepository.findById(petId).orElse(null);
+
+        return petRepository
+                .findById(petId)
+                .orElse(null);
     }
 
     public List<Pet> getAllPets() {
+
         return petRepository.findAll();
     }
 
     public List<Pet> getPetsByOwner(Long ownerId) {
+
         return petRepository.findByOwnerId(ownerId);
+    }
+
+    private Customer findCustomer(Long ownerId) {
+
+        return customerRepository
+                .findById(ownerId)
+                .orElseThrow();
+    }
+
+    private void attachOwnerToPet(
+            Pet pet,
+            Customer owner) {
+
+        pet.setOwner(owner);
+    }
+
+    private void updateCustomerPets(
+            Customer owner,
+            Pet pet) {
+
+        if (owner.getPets() == null) {
+            owner.setPets(new ArrayList<>());
+        }
+
+        owner.getPets().add(pet);
+
+        customerRepository.save(owner);
     }
 }

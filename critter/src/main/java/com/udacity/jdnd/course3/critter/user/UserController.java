@@ -2,13 +2,15 @@ package com.udacity.jdnd.course3.critter.user;
 
 import com.udacity.jdnd.course3.critter.entity.Customer;
 import com.udacity.jdnd.course3.critter.entity.Employee;
+import com.udacity.jdnd.course3.critter.entity.Pet;
 import com.udacity.jdnd.course3.critter.service.CustomerService;
 import com.udacity.jdnd.course3.critter.service.EmployeeService;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.DayOfWeek;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/user")
@@ -24,114 +26,169 @@ public class UserController {
     }
 
     @PostMapping("/customer")
-    public CustomerDTO saveCustomer(@RequestBody CustomerDTO customerDTO) {
+    public CustomerDTO saveCustomer(
+            @RequestBody CustomerDTO requestData) {
 
-        Customer customer = new Customer();
-        customer.setName(customerDTO.getName());
-        customer.setPhoneNumber(customerDTO.getPhoneNumber());
-        customer.setNotes(customerDTO.getNotes());
+        Customer customerToSave =
+                createCustomerEntity(requestData);
 
-        Customer savedCustomer =
-                customerService.saveCustomer(customer);
+        Customer persistedCustomer =
+                customerService.saveCustomer(customerToSave);
 
-        return convertCustomerToDTO(savedCustomer);
+        return buildCustomerResponse(persistedCustomer);
     }
 
     @GetMapping("/customer")
     public List<CustomerDTO> getAllCustomers() {
 
-        return customerService.getAllCustomers()
-                .stream()
-                .map(this::convertCustomerToDTO)
-                .collect(Collectors.toList());
+        List<Customer> customerList =
+                customerService.getAllCustomers();
+
+        List<CustomerDTO> response =
+                new ArrayList<>();
+
+        for (Customer customer : customerList) {
+            response.add(buildCustomerResponse(customer));
+        }
+
+        return response;
     }
 
     @GetMapping("/customer/pet/{petId}")
-    public CustomerDTO getOwnerByPet(@PathVariable long petId) {
+    public CustomerDTO getOwnerByPet(
+            @PathVariable long petId) {
 
-        Customer customer =
+        Customer owner =
                 customerService.getOwnerByPet(petId);
 
-        return convertCustomerToDTO(customer);
+        return buildCustomerResponse(owner);
     }
 
     @PostMapping("/employee")
-    public EmployeeDTO saveEmployee(@RequestBody EmployeeDTO employeeDTO) {
+    public EmployeeDTO saveEmployee(
+            @RequestBody EmployeeDTO requestData) {
 
-        Employee employee = new Employee();
-        employee.setName(employeeDTO.getName());
-        employee.setSkills(employeeDTO.getSkills());
-        employee.setDaysAvailable(employeeDTO.getDaysAvailable());
+        Employee employeeToSave =
+                createEmployeeEntity(requestData);
 
-        Employee savedEmployee =
-                employeeService.saveEmployee(employee);
+        Employee storedEmployee =
+                employeeService.saveEmployee(employeeToSave);
 
-        return convertEmployeeToDTO(savedEmployee);
+        return buildEmployeeResponse(storedEmployee);
     }
 
     @GetMapping("/employee/{employeeId}")
-    public EmployeeDTO getEmployee(@PathVariable long employeeId) {
+    public EmployeeDTO getEmployee(
+            @PathVariable long employeeId) {
 
         Employee employee =
                 employeeService.getEmployee(employeeId);
 
-        return convertEmployeeToDTO(employee);
+        return buildEmployeeResponse(employee);
     }
 
     @PutMapping("/employee/{employeeId}")
-    public void setAvailability(@RequestBody
-                                java.util.Set<DayOfWeek> daysAvailable,
-                                @PathVariable long employeeId) {
+    public void setAvailability(
+            @RequestBody Set<DayOfWeek> availableDays,
+            @PathVariable long employeeId) {
 
-        employeeService.setAvailability(daysAvailable,
-                employeeId);
+        employeeService.setAvailability(
+                availableDays,
+                employeeId
+        );
     }
 
     @PostMapping("/employee/availability")
     public List<EmployeeDTO> findEmployeesForService(
-            @RequestBody EmployeeRequestDTO requestDTO) {
+            @RequestBody EmployeeRequestDTO requestData) {
 
-        return employeeService.findEmployeesForService(
-                        requestDTO.getDate().getDayOfWeek(),
-                        requestDTO.getSkills())
-                .stream()
-                .map(this::convertEmployeeToDTO)
-                .collect(Collectors.toList());
-    }
+        List<Employee> matchedEmployees =
+                employeeService.findEmployeesForService(
+                        requestData.getDate().getDayOfWeek(),
+                        requestData.getSkills()
+                );
 
-    private CustomerDTO convertCustomerToDTO(Customer customer) {
+        List<EmployeeDTO> employeeResponses =
+                new ArrayList<>();
 
-        CustomerDTO customerDTO = new CustomerDTO();
-
-        customerDTO.setId(customer.getId());
-        customerDTO.setName(customer.getName());
-        customerDTO.setPhoneNumber(customer.getPhoneNumber());
-        customerDTO.setNotes(customer.getNotes());
-
-        java.util.List<Long> petIds =
-                new java.util.ArrayList<>();
-
-        if (customer.getPets() != null) {
-            for (var pet : customer.getPets()) {
-                petIds.add(pet.getId());
-            }
+        for (Employee employee : matchedEmployees) {
+            employeeResponses.add(
+                    buildEmployeeResponse(employee)
+            );
         }
 
-        customerDTO.setPetIds(petIds);
-
-        return customerDTO;
+        return employeeResponses;
     }
 
-    private EmployeeDTO convertEmployeeToDTO(Employee employee) {
+    private Customer createCustomerEntity(
+            CustomerDTO customerData) {
 
-        EmployeeDTO employeeDTO = new EmployeeDTO();
+        Customer customer = new Customer();
 
-        employeeDTO.setId(employee.getId());
-        employeeDTO.setName(employee.getName());
-        employeeDTO.setSkills(employee.getSkills());
-        employeeDTO.setDaysAvailable(
+        customer.setName(customerData.getName());
+        customer.setPhoneNumber(
+                customerData.getPhoneNumber());
+        customer.setNotes(customerData.getNotes());
+
+        return customer;
+    }
+
+    private Employee createEmployeeEntity(
+            EmployeeDTO employeeData) {
+
+        Employee employee = new Employee();
+
+        employee.setName(employeeData.getName());
+        employee.setSkills(employeeData.getSkills());
+        employee.setDaysAvailable(
+                employeeData.getDaysAvailable());
+
+        return employee;
+    }
+
+    private CustomerDTO buildCustomerResponse(
+            Customer customer) {
+
+        CustomerDTO dto = new CustomerDTO();
+
+        dto.setId(customer.getId());
+        dto.setName(customer.getName());
+        dto.setPhoneNumber(customer.getPhoneNumber());
+        dto.setNotes(customer.getNotes());
+
+        dto.setPetIds(extractPetIds(customer));
+
+        return dto;
+    }
+
+    private EmployeeDTO buildEmployeeResponse(
+            Employee employee) {
+
+        EmployeeDTO dto = new EmployeeDTO();
+
+        dto.setId(employee.getId());
+        dto.setName(employee.getName());
+        dto.setSkills(employee.getSkills());
+        dto.setDaysAvailable(
                 employee.getDaysAvailable());
 
-        return employeeDTO;
+        return dto;
+    }
+
+    private List<Long> extractPetIds(
+            Customer customer) {
+
+        List<Long> petIds =
+                new ArrayList<>();
+
+        if (customer.getPets() == null) {
+            return petIds;
+        }
+
+        for (Pet pet : customer.getPets()) {
+            petIds.add(pet.getId());
+        }
+
+        return petIds;
     }
 }

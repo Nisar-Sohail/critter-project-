@@ -1,9 +1,12 @@
 package com.udacity.jdnd.course3.critter.schedule;
 
+import com.udacity.jdnd.course3.critter.entity.Employee;
+import com.udacity.jdnd.course3.critter.entity.Pet;
 import com.udacity.jdnd.course3.critter.entity.Schedule;
 import com.udacity.jdnd.course3.critter.service.ScheduleService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -17,87 +20,115 @@ public class ScheduleController {
     }
 
     @PostMapping
-    public ScheduleDTO createSchedule(
-            @RequestBody ScheduleDTO scheduleDTO) {
+    public ScheduleDTO createSchedule(@RequestBody ScheduleDTO requestData) {
 
-        Schedule schedule = new Schedule();
+        Schedule scheduleToCreate = new Schedule();
+        scheduleToCreate.setDate(requestData.getDate());
+        scheduleToCreate.setActivities(requestData.getActivities());
 
-        schedule.setDate(scheduleDTO.getDate());
-        schedule.setActivities(scheduleDTO.getActivities());
-
-        Schedule savedSchedule =
+        Schedule createdSchedule =
                 scheduleService.createSchedule(
-                        schedule,
-                        scheduleDTO.getEmployeeIds(),
-                        scheduleDTO.getPetIds()
+                        scheduleToCreate,
+                        requestData.getEmployeeIds(),
+                        requestData.getPetIds()
                 );
 
-        return convertScheduleToDTO(savedSchedule);
+        return buildScheduleDTO(createdSchedule);
     }
 
     @GetMapping
     public List<ScheduleDTO> getAllSchedules() {
 
-        return scheduleService.getAllSchedules()
-                .stream()
-                .map(this::convertScheduleToDTO)
-                .toList();
+        List<Schedule> schedules =
+                scheduleService.getAllSchedules();
+
+        return convertSchedules(schedules);
     }
 
     @GetMapping("/pet/{petId}")
     public List<ScheduleDTO> getScheduleForPet(
             @PathVariable long petId) {
 
-        return scheduleService.getScheduleForPet(petId)
-                .stream()
-                .map(this::convertScheduleToDTO)
-                .toList();
+        List<Schedule> petSchedules =
+                scheduleService.getScheduleForPet(petId);
+
+        return convertSchedules(petSchedules);
     }
 
     @GetMapping("/employee/{employeeId}")
     public List<ScheduleDTO> getScheduleForEmployee(
             @PathVariable long employeeId) {
 
-        return scheduleService.getScheduleForEmployee(employeeId)
-                .stream()
-                .map(this::convertScheduleToDTO)
-                .toList();
+        List<Schedule> employeeSchedules =
+                scheduleService.getScheduleForEmployee(employeeId);
+
+        return convertSchedules(employeeSchedules);
     }
 
     @GetMapping("/customer/{customerId}")
     public List<ScheduleDTO> getScheduleForCustomer(
             @PathVariable long customerId) {
 
-        return scheduleService.getScheduleForCustomer(customerId)
-                .stream()
-                .map(this::convertScheduleToDTO)
-                .toList();
+        List<Schedule> customerSchedules =
+                scheduleService.getScheduleForCustomer(customerId);
+
+        return convertSchedules(customerSchedules);
     }
 
-    private ScheduleDTO convertScheduleToDTO(
+    private List<ScheduleDTO> convertSchedules(
+            List<Schedule> schedules) {
+
+        List<ScheduleDTO> responseList =
+                new ArrayList<>();
+
+        for (Schedule schedule : schedules) {
+            responseList.add(buildScheduleDTO(schedule));
+        }
+
+        return responseList;
+    }
+
+    private ScheduleDTO buildScheduleDTO(
             Schedule schedule) {
 
-        ScheduleDTO scheduleDTO = new ScheduleDTO();
+        ScheduleDTO dto = new ScheduleDTO();
 
-        scheduleDTO.setId(schedule.getId());
-        scheduleDTO.setDate(schedule.getDate());
-        scheduleDTO.setActivities(
-                schedule.getActivities());
+        dto.setId(schedule.getId());
+        dto.setDate(schedule.getDate());
+        dto.setActivities(schedule.getActivities());
 
-        scheduleDTO.setEmployeeIds(
-                schedule.getEmployees()
-                        .stream()
-                        .map(employee -> employee.getId())
-                        .toList()
-        );
+        dto.setEmployeeIds(
+                extractEmployeeIds(schedule.getEmployees()));
 
-        scheduleDTO.setPetIds(
-                schedule.getPets()
-                        .stream()
-                        .map(pet -> pet.getId())
-                        .toList()
-        );
+        dto.setPetIds(
+                extractPetIds(schedule.getPets()));
 
-        return scheduleDTO;
+        return dto;
+    }
+
+    private List<Long> extractEmployeeIds(
+            List<Employee> employees) {
+
+        List<Long> employeeIds =
+                new ArrayList<>();
+
+        for (Employee employee : employees) {
+            employeeIds.add(employee.getId());
+        }
+
+        return employeeIds;
+    }
+
+    private List<Long> extractPetIds(
+            List<Pet> pets) {
+
+        List<Long> petIds =
+                new ArrayList<>();
+
+        for (Pet pet : pets) {
+            petIds.add(pet.getId());
+        }
+
+        return petIds;
     }
 }
